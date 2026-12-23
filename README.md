@@ -1,78 +1,62 @@
-# Jordanian SER — Speech Emotion Data Collection App
+# Jordanian Speech Emotion Collection App
 
-Flutter app for crowdsourcing Jordanian Arabic emotional speech samples.
+A mobile-friendly web app that collects short Jordanian Arabic recordings for speech emotion research. Contributors read a sentence with a given emotion, and the recording is sent to a server.
 
-## Flow
-1. **Gender Selection** → `lib/screens/gender_selection_screen.dart`
-2. **Emotions Menu** (2x2 grid + live score) → `lib/screens/emotions_menu_screen.dart`
-3. **Recording & Upload** (press-and-hold mic) → `lib/screens/recording_screen.dart`
-4. **Success dialog** (gamified) → shown from `recording_screen.dart`
+Built with React and Vite. The interface is in Arabic and right-to-left.
 
-## Project structure
-```
-assets/
-  audio/        # Sound effects and reference audio
-  fonts/        # Custom typography (e.g. Tajawal)
-  icons/        # App icons & SVGs
-  images/       # Graphics & illustrations
-lib/
-  constants/    # ApiConstants (backend domain: https://serios.eqratech.com), AppConstants
-  models/       # Emotion + Gender data
-  screens/      # GenderSelection, EmotionsMenu, RecordingScreen
-  services/     # AppState (Provider), AudioService (record), ApiService (http)
-  theme/        # Centralized ThemeData & styling
-  utils/        # PermissionHelper & utilities
-  widgets/      # EmotionCard, HoldToRecordButton
-test/
-  unit/         # AppState & ApiService unit tests
-  widget_test.dart
-```
+## How it works
 
-## Backend Configuration
+1. The contributor chooses a gender and receives an anonymous ID such as `M4821` or `F1093`.
+2. They pick an emotion: happy, sad, angry, or neutral.
+3. They record the sentence in the browser and upload it.
+4. The app keeps a running score to encourage more recordings.
 
-Backend server domain:
-```
-https://serios.eqratech.com
-```
+## Run it
 
-Configured in `lib/constants/api_constants.dart`:
-```dart
-static const String baseUrl = 'https://serios.eqratech.com';
-```
+You need Node.js 18 or later.
 
-### 2. Backend contract (`POST /api/submit-audio`)
-Expects a `multipart/form-data` request with:
-- `audio_file`: the WAV file (16kHz, mono, 16-bit PCM)
-- `speaker_id`: e.g. `M4821` / `F1093`
-- `emotion`: one of `angry`, `happy`, `sad`, `neutral`
-- `reference_text`: the Jordanian prompt the speaker read
-
-Header: `User-Agent: JordanianSERApp/iOS`
-
-Returns HTTP `200` on success.
-
-### 3. Microphone permissions
-
-**Android** — `android/app/src/main/AndroidManifest.xml`:
-```xml
-<uses-permission android:name="android.permission.RECORD_AUDIO"/>
-<uses-permission android:name="android.permission.INTERNET"/>
-```
-
-**iOS** — `ios/Runner/Info.plist`:
-```xml
-<key>NSMicrophoneUsageDescription</key>
-<string>نحتاج صلاحية الميكروفون لتسجيل الجمل الصوتية اللي بتساهم فيها.</string>
-```
-
-### 4. Fonts (optional, recommended)
-The theme references a `Tajawal` font family for nicer Arabic typography.
-Add it via `google_fonts` or bundle the TTFs and declare them in `pubspec.yaml`
-under `flutter > fonts`. If skipped, Flutter falls back to the system default
-and everything still works.
-
-## Install & run
 ```bash
-flutter pub get
-flutter run
+npm install
+npm run dev
 ```
+
+Open the address that Vite prints, usually `http://localhost:5173`. Browsers allow the microphone only on `localhost` or over HTTPS, so testing from a phone needs an HTTPS address.
+
+To build the production version into `dist/`:
+
+```bash
+npm run build
+```
+
+## Server
+
+The server address is set in `lib/constants/api_constants.js`. The app sends `POST /api/submit-audio` as `multipart/form-data`:
+
+| Field | Content |
+|---|---|
+| `file` | WAV recording |
+| `speaker_id` | Anonymous contributor ID |
+| `emotion` | `happy`, `sad`, `angry`, or `neutral` |
+| `text` | The sentence that was read |
+
+Any `2xx` response counts as success.
+
+`app.py` is a small FastAPI version of this server for testing on Google Colab. It opens a temporary public address and has no login, so it is not meant for production.
+
+## Structure
+
+```text
+lib/
+  screens/     gender selection, emotions menu, recording
+  widgets/     record button, waveform, emotion card
+  services/    recording, upload, app state
+  models/      emotions and sentences, speaker, audio data
+  constants/   server address and app settings
+app.py         test server for Colab
+```
+
+The project started as a Flutter app. `android/`, `ios/`, and `pubspec.yaml` remain from that version and are not used by the web app.
+
+## Related
+
+The recordings support the research in [jordanian-speech-emotion-recognition](https://github.com/Aliayman38/jordanian-speech-emotion-recognition).
